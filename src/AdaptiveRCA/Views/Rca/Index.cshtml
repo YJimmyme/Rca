@@ -1,0 +1,190 @@
+@model AnomalyInputViewModel
+@{
+    ViewData["Title"] = "RCA 分析";
+}
+
+<div class="row mb-4">
+    <div class="col">
+        <h2><i class="bi bi-search me-2 text-primary"></i>異常描述輸入</h2>
+        <p class="text-muted">用自然語言描述異常現象，系統將自動取證並判斷最適合的調查路徑。</p>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <i class="bi bi-pencil-square me-2"></i>異常描述
+            </div>
+            <div class="card-body">
+                <form asp-action="Analyze" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <!-- 異常描述 -->
+                    <div class="mb-4">
+                        <label asp-for="AnomalyDescription" class="form-label fw-semibold">
+                            <i class="bi bi-chat-text me-1 text-primary"></i>@Html.DisplayNameFor(m => m.AnomalyDescription)
+                            <span class="text-danger">*</span>
+                        </label>
+                        <textarea asp-for="AnomalyDescription"
+                                  class="form-control"
+                                  rows="5"
+                                  placeholder="例如：M/C-A01 今日上午出現連續取料失敗，設備報警顯示 Pick Error，品保回報近 3 批次缺陷率上升，懷疑與上週保養有關..."></textarea>
+                        <span asp-validation-for="AnomalyDescription" class="text-danger small"></span>
+                        <div class="form-text">請描述異常現象、影響範圍與您的初步懷疑方向，越詳細取證越準確。</div>
+                    </div>
+
+                    <!-- 快速填充範例 -->
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold text-muted small">
+                            <i class="bi bi-lightning me-1"></i>快速填入範例
+                        </label>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="fillExample('simple')">
+                                吸嘴真空不足（Path A）
+                            </button>
+                            <button type="button" class="btn btn-outline-warning btn-sm" onclick="fillExample('medium')">
+                                保養後異常（Path B）
+                            </button>
+                            <button type="button" class="btn btn-outline-danger btn-sm" onclick="fillExample('complex')">
+                                跨線別缺陷（Path C）
+                            </button>
+                        </div>
+                    </div>
+
+                    <hr />
+
+                    <!-- 設備與線別 -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label asp-for="EquipmentId" class="form-label fw-semibold">
+                                <i class="bi bi-cpu me-1 text-secondary"></i>@Html.DisplayNameFor(m => m.EquipmentId)
+                            </label>
+                            <input asp-for="EquipmentId" class="form-control" placeholder="例：MC-A01" list="equipmentList" />
+                            <datalist id="equipmentList">
+                                <option value="MC-A01"></option>
+                                <option value="MC-B02"></option>
+                                <option value="MC-C03"></option>
+                            </datalist>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="LineId" class="form-label fw-semibold">
+                                <i class="bi bi-layout-three-columns me-1 text-secondary"></i>@Html.DisplayNameFor(m => m.LineId)
+                            </label>
+                            <input asp-for="LineId" class="form-control" placeholder="例：Line-A" />
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="ReporterRole" class="form-label fw-semibold">
+                                <i class="bi bi-person me-1 text-secondary"></i>@Html.DisplayNameFor(m => m.ReporterRole)
+                            </label>
+                            <select asp-for="ReporterRole" class="form-select"
+                                    asp-items="Html.GetEnumSelectList<ReporterRole>()"></select>
+                        </div>
+                    </div>
+
+                    <!-- 時間範圍 -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="TimeRangeStart" class="form-label fw-semibold">
+                                <i class="bi bi-calendar-event me-1 text-secondary"></i>@Html.DisplayNameFor(m => m.TimeRangeStart)
+                            </label>
+                            <input asp-for="TimeRangeStart" type="datetime-local" class="form-control" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="TimeRangeEnd" class="form-label fw-semibold">
+                                <i class="bi bi-calendar-check me-1 text-secondary"></i>@Html.DisplayNameFor(m => m.TimeRangeEnd)
+                            </label>
+                            <input asp-for="TimeRangeEnd" type="datetime-local" class="form-control" />
+                        </div>
+                    </div>
+
+                    <!-- 批次編號 -->
+                    <div class="mb-4">
+                        <label asp-for="LotIds" class="form-label fw-semibold">
+                            <i class="bi bi-boxes me-1 text-secondary"></i>@Html.DisplayNameFor(m => m.LotIds)
+                        </label>
+                        <input asp-for="LotIds" class="form-control" placeholder="例：LOT-001, LOT-002, LOT-003" />
+                    </div>
+
+                    <!-- 提交 -->
+                    <div class="d-flex gap-2 justify-content-end">
+                        <a href="@Url.Action("Index","Home")" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1"></i>取消
+                        </a>
+                        <button type="submit" class="btn btn-primary px-4" id="submitBtn">
+                            <span class="spinner-border spinner-border-sm d-none me-2" id="spinner"></span>
+                            <i class="bi bi-cpu me-2"></i>啟動 RCA 分析
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- System Process Note -->
+        <div class="card mt-3 border-0 bg-light">
+            <div class="card-body">
+                <h6 class="text-muted"><i class="bi bi-info-circle me-2"></i>分析流程說明</h6>
+                <div class="d-flex gap-4 flex-wrap">
+                    <div class="text-center">
+                        <div class="badge bg-secondary mb-1">Step 1</div>
+                        <div class="small">快速取證</div>
+                        <div class="text-muted" style="font-size:0.75rem">Baseline / 因果圖 / 知識庫</div>
+                    </div>
+                    <div class="text-muted align-self-center">→</div>
+                    <div class="text-center">
+                        <div class="badge bg-secondary mb-1">Step 2</div>
+                        <div class="small">LLM 判斷</div>
+                        <div class="text-muted" style="font-size:0.75rem">計算充分度與複雜度</div>
+                    </div>
+                    <div class="text-muted align-self-center">→</div>
+                    <div class="text-center">
+                        <div class="badge bg-secondary mb-1">Step 3</div>
+                        <div class="small">選擇路徑</div>
+                        <div class="text-muted" style="font-size:0.75rem">Path A / B / C</div>
+                    </div>
+                    <div class="text-muted align-self-center">→</div>
+                    <div class="text-center">
+                        <div class="badge bg-secondary mb-1">Step 4</div>
+                        <div class="small">Guardrail 驗證</div>
+                        <div class="text-muted" style="font-size:0.75rem">格式 / 合規 / 洩漏偵測</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+const examples = {
+    simple: {
+        desc: "M/C-A01 吸嘴真空異常，設備顯示真空壓力不足，近兩日 Pick Error 率上升約 3%。目前懷疑為吸嘴劣化或真空管路問題。",
+        eq: "MC-A01", line: "Line-A", role: "Equipment"
+    },
+    medium: {
+        desc: "M/C-B02 於上週完成預防保養後，今日重新投產出現連續取料失敗。品保反映缺陷主要集中在保養後第一批次。懷疑保養後復歸不一致或吸嘴安裝角度偏差。",
+        eq: "MC-B02", line: "Line-B", role: "Process"
+    },
+    complex: {
+        desc: "A 線與 B 線今日同時出現焊點缺陷，缺陷批次橫跨 LOT-055、LOT-056、LOT-057。品保懷疑為共用物料批次問題，但設備工程師認為可能與近期回流爐參數變更有關。需要跨線別交叉分析。",
+        eq: "MC-A01", line: "Line-A", lotIds: "LOT-055, LOT-056, LOT-057", role: "Qa"
+    }
+};
+
+function fillExample(type) {
+    const e = examples[type];
+    document.getElementById('AnomalyDescription').value = e.desc;
+    document.getElementById('EquipmentId').value = e.eq;
+    document.getElementById('LineId').value = e.line;
+    document.getElementById('ReporterRole').value = e.role;
+    if (e.lotIds) document.getElementById('LotIds').value = e.lotIds;
+}
+
+document.querySelector('form').addEventListener('submit', function() {
+    document.getElementById('spinner').classList.remove('d-none');
+    document.getElementById('submitBtn').disabled = true;
+});
+</script>
+}

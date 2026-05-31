@@ -1,0 +1,66 @@
+/* Adaptive RCA Copilot — Site Styles */
+
+body {
+    background-color: #f8f9fa;
+}
+
+.navbar-brand {
+    letter-spacing: 0.5px;
+}
+
+/* Cards */
+.card {
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+.card-header {
+    border-radius: 8px 8px 0 0 !important;
+    font-size: 0.92rem;
+}
+
+/* Evidence Score Bar */
+.progress {
+    border-radius: 4px;
+}
+
+/* Timeline connector */
+.timeline .border-start {
+    border-left: 2px dashed #dee2e6 !important;
+}
+
+/* Badge tweaks */
+.badge {
+    font-weight: 500;
+    letter-spacing: 0.3px;
+}
+
+/* Table improvements */
+.table th {
+    font-size: 0.82rem;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+/* Pre-wrap for Final Answer display */
+[style*="white-space: pre-wrap"] {
+    font-family: inherit;
+    font-size: 0.95rem;
+    line-height: 1.75;
+}
+
+/* Spinner overlay for form submit */
+#submitBtn:disabled {
+    opacity: 0.75;
+    cursor: not-allowed;
+}
+
+/* Kanban status pulse for Running */
+.badge.bg-warning {
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.6; }
+}

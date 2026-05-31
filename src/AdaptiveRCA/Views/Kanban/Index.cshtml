@@ -1,0 +1,147 @@
+@model IEnumerable<KanbanTaskItem>
+@{
+    ViewData["Title"] = "Agent Pool";
+    var page = (int)ViewBag.Page;
+}
+
+<div class="row mb-4 align-items-center">
+    <div class="col">
+        <h2><i class="bi bi-kanban me-2 text-info"></i>Agent Pool 監控</h2>
+        <p class="text-muted">即時查看各代理任務的執行狀態與結果。</p>
+    </div>
+</div>
+
+<!-- Agent Legend -->
+<div class="row g-3 mb-4">
+    @{
+        var agents = new[] {
+            ("analytical-tool", "統計分析", "primary"),
+            ("causal-graph-drafting", "因果圖延伸", "warning"),
+            ("knowledge-retrieval", "知識庫檢索", "info"),
+            ("workflow-executor", "Workflow 執行", "danger"),
+        };
+    }
+    @foreach (var (agent, desc, color) in agents)
+    {
+        var count = Model.Count(t => t.Agent == agent);
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-@color">
+                <div class="card-body py-2 d-flex align-items-center gap-3">
+                    <i class="bi bi-robot fs-4 text-@color"></i>
+                    <div>
+                        <div class="small fw-semibold">@agent</div>
+                        <div class="text-muted" style="font-size:0.75rem">@desc — @count 個任務</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Task Table -->
+@if (!Model.Any())
+{
+    <div class="text-center py-5 text-muted">
+        <i class="bi bi-inbox display-4 d-block mb-3"></i>
+        <p>目前沒有任務紀錄</p>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>任務 ID</th>
+                            <th>Agent</th>
+                            <th>案例 ID</th>
+                            <th>優先度</th>
+                            <th>狀態</th>
+                            <th>建立時間</th>
+                            <th>完成時間</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var t in Model)
+                        {
+                            var statusBadge = t.Status switch {
+                                KanbanTaskStatus.Done    => "bg-success",
+                                KanbanTaskStatus.Running => "bg-warning text-dark",
+                                KanbanTaskStatus.Failed  => "bg-danger",
+                                _                        => "bg-secondary"
+                            };
+                            var priorityBadge = t.Priority switch {
+                                "high"   => "bg-danger",
+                                "normal" => "bg-secondary",
+                                _        => "bg-light text-dark"
+                            };
+                            <tr>
+                                <td><code class="small">@t.TaskId</code></td>
+                                <td>
+                                    <span class="badge bg-light text-dark border">@t.Agent</span>
+                                </td>
+                                <td><code class="small text-muted">@t.CaseId.ToString()[..8]…</code></td>
+                                <td><span class="badge @priorityBadge">@t.Priority</span></td>
+                                <td>
+                                    <span class="badge @statusBadge" id="status-@t.TaskId">@t.Status</span>
+                                </td>
+                                <td class="small text-muted">@t.CreatedAt.ToLocalTime().ToString("MM-dd HH:mm:ss")</td>
+                                <td class="small text-muted">
+                                    @(t.CompletedAt.HasValue ? t.CompletedAt.Value.ToLocalTime().ToString("MM-dd HH:mm:ss") : "—")
+                                </td>
+                                <td>
+                                    <a href="@Url.Action("Detail", new { id = t.TaskId })" class="btn btn-sm btn-outline-secondary">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    <nav class="mt-3">
+        <ul class="pagination">
+            @if (page > 1)
+            {
+                <li class="page-item">
+                    <a class="page-link" href="@Url.Action("Index", new { page = page - 1 })">上一頁</a>
+                </li>
+            }
+            <li class="page-item active"><span class="page-link">@page</span></li>
+            @if (Model.Count() == 20)
+            {
+                <li class="page-item">
+                    <a class="page-link" href="@Url.Action("Index", new { page = page + 1 })">下一頁</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}
+
+@section Scripts {
+<script>
+// Poll running tasks every 5 seconds
+function refreshRunning() {
+    document.querySelectorAll('[id^="status-"]').forEach(el => {
+        if (el.textContent.trim() === 'Queued' || el.textContent.trim() === 'Running') {
+            const taskId = el.id.replace('status-', '');
+            fetch(`/Kanban/StatusApi/${taskId}`)
+                .then(r => r.json())
+                .then(data => {
+                    const map = { Done: 'bg-success', Running: 'bg-warning text-dark', Failed: 'bg-danger', Queued: 'bg-secondary' };
+                    el.className = `badge ${map[data.status] || 'bg-secondary'}`;
+                    el.textContent = data.status;
+                }).catch(() => {});
+        }
+    });
+}
+setInterval(refreshRunning, 5000);
+</script>
+}

@@ -1,0 +1,224 @@
+@{
+    ViewData["Title"] = "儀表板";
+    var stats = ViewBag.Stats;
+}
+
+<div class="row mb-4">
+    <div class="col">
+        <h2><i class="bi bi-cpu me-2 text-primary"></i>Adaptive RCA Copilot</h2>
+        <p class="text-muted">智慧根本原因分析協助系統 — 從「AI 回答問題」到「AI 協助判斷調查路徑」</p>
+    </div>
+    <div class="col-auto d-flex align-items-center">
+        <a href="@Url.Action("Index","Rca")" class="btn btn-primary btn-lg">
+            <i class="bi bi-plus-circle me-2"></i>新增 RCA 分析
+        </a>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-2">
+        <div class="card border-0 bg-primary text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="fs-1 fw-bold">@stats.TotalCases</div>
+                        <div class="small opacity-75">累計案例</div>
+                    </div>
+                    <i class="bi bi-folder2-open fs-2 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-2">
+        <div class="card border-0 bg-success text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="fs-1 fw-bold">@stats.PathACount</div>
+                        <div class="small opacity-75">Path A（快速）</div>
+                    </div>
+                    <i class="bi bi-lightning fs-2 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-2">
+        <div class="card border-0 bg-warning text-dark h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="fs-1 fw-bold">@stats.PathBCount</div>
+                        <div class="small opacity-75">Path B（多代理）</div>
+                    </div>
+                    <i class="bi bi-people fs-2 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-2">
+        <div class="card border-0 bg-danger text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="fs-1 fw-bold">@stats.PathCCount</div>
+                        <div class="small opacity-75">Path C（Workflow）</div>
+                    </div>
+                    <i class="bi bi-diagram-3 fs-2 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-2">
+        <div class="card border-0 bg-secondary text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="fs-1 fw-bold">@stats.PendingWorkflows</div>
+                        <div class="small opacity-75">待核准 Workflow</div>
+                    </div>
+                    <i class="bi bi-hourglass-split fs-2 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-2">
+        <div class="card border-0 bg-info text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="fs-1 fw-bold">@stats.PendingTasks</div>
+                        <div class="small opacity-75">執行中任務</div>
+                    </div>
+                    <i class="bi bi-robot fs-2 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Architecture -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">
+                <i class="bi bi-diagram-2 me-2"></i>系統自適應決策邏輯
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered">
+                        <thead class="table-light">
+                            <tr>
+                                <th>取證充分度</th>
+                                <th>複雜度</th>
+                                <th>跨線別</th>
+                                <th>路徑</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>≥ 70%</td>
+                                <td><span class="badge bg-success">LOW</span></td>
+                                <td>否</td>
+                                <td><span class="badge bg-success">Path A 快速根因</span></td>
+                            </tr>
+                            <tr>
+                                <td>< 70% 或任意</td>
+                                <td><span class="badge bg-warning text-dark">MEDIUM</span></td>
+                                <td>否</td>
+                                <td><span class="badge bg-warning text-dark">Path B 多代理驗證</span></td>
+                            </tr>
+                            <tr>
+                                <td>任意</td>
+                                <td><span class="badge bg-danger">HIGH</span></td>
+                                <td>是 / 否</td>
+                                <td><span class="badge bg-danger">Path C Workflow 草案</span></td>
+                            </tr>
+                            <tr>
+                                <td>任意</td>
+                                <td>任意</td>
+                                <td><strong>是</strong></td>
+                                <td><span class="badge bg-danger">Path C Workflow 草案</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-3">
+                    <h6 class="text-muted">複雜度計算規則</h6>
+                    <div class="row row-cols-2 g-2">
+                        <div class="col"><small class="text-muted">7 天內有保養紀錄</small> <span class="badge bg-light text-dark">+1</span></div>
+                        <div class="col"><small class="text-muted">跨線別異常</small> <span class="badge bg-light text-dark">+2</span></div>
+                        <div class="col"><small class="text-muted">因果鏈深度 > 3</small> <span class="badge bg-light text-dark">+1</span></div>
+                        <div class="col"><small class="text-muted">批次數 > 5</small> <span class="badge bg-light text-dark">+1</span></div>
+                        <div class="col"><small class="text-muted">知識庫命中 < 2 筆</small> <span class="badge bg-light text-dark">+1</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">
+                <i class="bi bi-shield-check me-2"></i>Guardrail 驗證層
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex align-items-center gap-2 px-0">
+                        <span class="badge bg-primary rounded-circle">1</span>
+                        <div><strong>格式驗證</strong><br><small class="text-muted">AssessmentPayload JSON Schema</small></div>
+                    </li>
+                    <li class="list-group-item d-flex align-items-center gap-2 px-0">
+                        <span class="badge bg-primary rounded-circle">2</span>
+                        <div><strong>Band / Action 合法性</strong><br><small class="text-muted">Path-Action 一致性檢查</small></div>
+                    </li>
+                    <li class="list-group-item d-flex align-items-center gap-2 px-0">
+                        <span class="badge bg-primary rounded-circle">3</span>
+                        <div><strong>Approval Flag 補全</strong><br><small class="text-muted">Path C 強制 requires_approval</small></div>
+                    </li>
+                    <li class="list-group-item d-flex align-items-center gap-2 px-0">
+                        <span class="badge bg-primary rounded-circle">4</span>
+                        <div><strong>Evidence 充分性</strong><br><small class="text-muted">Path A score < 0.5 → 降級 Path B</small></div>
+                    </li>
+                    <li class="list-group-item d-flex align-items-center gap-2 px-0">
+                        <span class="badge bg-danger rounded-circle">5</span>
+                        <div><strong>洩漏偵測</strong><br><small class="text-muted">禁止 ID/score/path 外洩至回覆</small></div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card border-primary">
+            <div class="card-body text-center py-4">
+                <i class="bi bi-search display-4 text-primary d-block mb-3"></i>
+                <h5>開始新的 RCA 分析</h5>
+                <p class="text-muted small">輸入異常描述，系統自動判斷調查路徑</p>
+                <a href="@Url.Action("Index","Rca")" class="btn btn-primary">開始分析</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-warning">
+            <div class="card-body text-center py-4">
+                <i class="bi bi-diagram-3 display-4 text-warning d-block mb-3"></i>
+                <h5>Workflow 管理</h5>
+                <p class="text-muted small">審核待核准的調查 Workflow 草案</p>
+                <a href="@Url.Action("Index","Workflow")" class="btn btn-warning">查看 Workflow</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-info">
+            <div class="card-body text-center py-4">
+                <i class="bi bi-kanban display-4 text-info d-block mb-3"></i>
+                <h5>Agent Pool 監控</h5>
+                <p class="text-muted small">查看各代理任務執行狀態</p>
+                <a href="@Url.Action("Index","Kanban")" class="btn btn-info text-white">查看 Agent Pool</a>
+            </div>
+        </div>
+    </div>
+</div>

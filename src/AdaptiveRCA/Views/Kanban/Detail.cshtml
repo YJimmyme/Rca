@@ -1,0 +1,138 @@
+@model KanbanTaskItem
+@{
+    ViewData["Title"] = $"任務 {Model.TaskId}";
+    var statusBadge = Model.Status switch {
+        KanbanTaskStatus.Done    => "bg-success",
+        KanbanTaskStatus.Running => "bg-warning text-dark",
+        KanbanTaskStatus.Failed  => "bg-danger",
+        _                        => "bg-secondary"
+    };
+}
+
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="@Url.Action("Index","Kanban")">Agent Pool</a></li>
+        <li class="breadcrumb-item active">任務詳情</li>
+    </ol>
+</nav>
+
+<div class="row mb-4 align-items-center">
+    <div class="col">
+        <h2><i class="bi bi-robot me-2 text-info"></i>任務 @Model.TaskId</h2>
+        <p class="text-muted">Agent: <strong>@Model.Agent</strong></p>
+    </div>
+    <div class="col-auto">
+        <span class="badge @statusBadge fs-6" id="statusBadge">@Model.Status</span>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card mb-3">
+            <div class="card-header fw-semibold">任務資訊</div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted">任務 ID</span><code>@Model.TaskId</code>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted">Agent</span><strong>@Model.Agent</strong>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted">案例 ID</span><code class="small">@Model.CaseId</code>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted">優先度</span>
+                    <span class="badge @(Model.Priority == "high" ? "bg-danger" : "bg-secondary")">@Model.Priority</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted">建立時間</span><span class="small">@Model.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted">完成時間</span>
+                    <span class="small">@(Model.CompletedAt.HasValue ? Model.CompletedAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") : "尚未完成")</span>
+                </li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <div class="card-header fw-semibold">輸入參數</div>
+            <div class="card-body">
+                @if (Model.Input.Any())
+                {
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var kv in Model.Input)
+                        {
+                            <li><code>@kv.Key</code>: @kv.Value</li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <span class="text-muted">無輸入參數</span>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">執行結果</div>
+            <div class="card-body" id="resultPanel">
+                @if (Model.Status == KanbanTaskStatus.Done && Model.Result != null)
+                {
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var kv in Model.Result)
+                        {
+                            <li class="mb-2">
+                                <span class="text-muted small">@kv.Key</span><br />
+                                <strong>@kv.Value</strong>
+                            </li>
+                        }
+                    </ul>
+                }
+                else if (Model.Status == KanbanTaskStatus.Failed)
+                {
+                    <div class="text-danger"><i class="bi bi-x-circle me-2"></i>任務執行失敗</div>
+                }
+                else
+                {
+                    <div class="text-muted">
+                        <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                        任務執行中，請稍候…
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-3">
+    <a href="@Url.Action("Index","Kanban")" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-2"></i>返回列表
+    </a>
+</div>
+
+@section Scripts {
+@if (Model.Status == KanbanTaskStatus.Queued || Model.Status == KanbanTaskStatus.Running)
+{
+<script>
+const taskId = '@Model.TaskId';
+const statusMap = { Done: 'bg-success', Running: 'bg-warning text-dark', Failed: 'bg-danger', Queued: 'bg-secondary' };
+
+function poll() {
+    fetch(`/Kanban/StatusApi/${taskId}`)
+        .then(r => r.json())
+        .then(data => {
+            const badge = document.getElementById('statusBadge');
+            badge.className = `badge ${statusMap[data.status] || 'bg-secondary'} fs-6`;
+            badge.textContent = data.status;
+            if (data.status === 'Done' || data.status === 'Failed') {
+                clearInterval(timer);
+                location.reload();
+            }
+        }).catch(() => {});
+}
+const timer = setInterval(poll, 3000);
+</script>
+}
+}

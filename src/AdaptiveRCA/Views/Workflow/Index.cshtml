@@ -1,0 +1,109 @@
+@model IEnumerable<WorkflowDraftRecord>
+@{
+    ViewData["Title"] = "Workflow 管理";
+    var currentStatus = ViewBag.CurrentStatus as string;
+    var statusOptions = ViewBag.StatusOptions as IEnumerable<WorkflowStatus>;
+}
+
+<div class="row mb-4 align-items-center">
+    <div class="col">
+        <h2><i class="bi bi-diagram-3 me-2 text-warning"></i>Workflow 管理</h2>
+        <p class="text-muted">審核由 Path C 自動產生的調查 Workflow 草案，核准後由 Agent Pool 執行。</p>
+    </div>
+</div>
+
+<!-- Filter -->
+<div class="card mb-4">
+    <div class="card-body py-2">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="text-muted small me-2">篩選狀態：</span>
+            <a href="@Url.Action("Index")" class="btn btn-sm @(currentStatus == null ? "btn-dark" : "btn-outline-dark")">全部</a>
+            @foreach (var s in statusOptions ?? Enumerable.Empty<WorkflowStatus>())
+            {
+                var cls = s switch {
+                    WorkflowStatus.PendingApproval => "warning",
+                    WorkflowStatus.Approved => "success",
+                    WorkflowStatus.Rejected => "secondary",
+                    WorkflowStatus.Executing => "info",
+                    WorkflowStatus.Completed => "primary",
+                    _ => "dark"
+                };
+                <a href="@Url.Action("Index", new { status = s.ToString() })"
+                   class="btn btn-sm @(currentStatus == s.ToString() ? $"btn-{cls}" : $"btn-outline-{cls}")">
+                    @s
+                </a>
+            }
+        </div>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="text-center py-5 text-muted">
+        <i class="bi bi-inbox display-4 d-block mb-3"></i>
+        <p>目前沒有 Workflow 草案</p>
+        <a href="@Url.Action("Index","Rca")" class="btn btn-outline-primary">建立新的 RCA 分析</a>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var draft in Model)
+        {
+            var statusClass = draft.Status switch {
+                WorkflowStatus.PendingApproval => "border-warning",
+                WorkflowStatus.Approved => "border-success",
+                WorkflowStatus.Rejected => "border-secondary",
+                WorkflowStatus.Executing => "border-info",
+                _ => ""
+            };
+            var badgeClass = draft.Status switch {
+                WorkflowStatus.PendingApproval => "bg-warning text-dark",
+                WorkflowStatus.Approved => "bg-success",
+                WorkflowStatus.Rejected => "bg-secondary",
+                WorkflowStatus.Executing => "bg-info",
+                WorkflowStatus.Completed => "bg-primary",
+                _ => "bg-dark"
+            };
+            <div class="col-md-6 col-xl-4">
+                <div class="card h-100 @statusClass">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <span class="badge @badgeClass">@draft.Status</span>
+                            <small class="text-muted">@draft.CreatedAt.ToLocalTime().ToString("MM-dd HH:mm")</small>
+                        </div>
+                        <h6 class="card-title">@draft.Title</h6>
+                        <p class="card-text text-muted small">@draft.Description</p>
+                        <div class="small text-muted">
+                            <i class="bi bi-person me-1"></i>建立：@draft.CreatedBy
+                            @if (!string.IsNullOrEmpty(draft.ApprovedBy))
+                            {
+                                <span class="ms-2"><i class="bi bi-check me-1"></i>核准：@draft.ApprovedBy</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent d-flex justify-content-between">
+                        <a href="@Url.Action("Detail", new { id = draft.DraftId })" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-eye me-1"></i>查看詳情
+                        </a>
+                        @if (draft.Status == WorkflowStatus.PendingApproval)
+                        {
+                            <div class="d-flex gap-2">
+                                <form asp-action="Approve" asp-route-id="@draft.DraftId" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-success">
+                                        <i class="bi bi-check-circle me-1"></i>核准
+                                    </button>
+                                </form>
+                                <form asp-action="Reject" asp-route-id="@draft.DraftId" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">拒絕</button>
+                                </form>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

@@ -1,0 +1,326 @@
+@model AssessmentResultViewModel
+@{
+    ViewData["Title"] = "RCA 分析結果";
+    var p = Model.Payload;
+    var s = p.ForensicSummary;
+}
+
+<div class="row mb-4 align-items-center">
+    <div class="col">
+        <h2><i class="bi bi-clipboard-data me-2 text-primary"></i>RCA 分析結果</h2>
+        @if (Model.OriginalInput != null)
+        {
+            <p class="text-muted mb-0">
+                <i class="bi bi-clock me-1"></i>@p.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")
+                @if (!string.IsNullOrEmpty(Model.OriginalInput.EquipmentId))
+                { <span class="ms-2"><i class="bi bi-cpu me-1"></i>@Model.OriginalInput.EquipmentId</span> }
+            </p>
+        }
+    </div>
+    <div class="col-auto">
+        <a href="@Url.Action("Index","Rca")" class="btn btn-outline-primary">
+            <i class="bi bi-plus-circle me-1"></i>新增分析
+        </a>
+    </div>
+</div>
+
+<!-- Path Banner -->
+<div class="alert alert-@(p.Path == RcaPath.A ? "success" : p.Path == RcaPath.B ? "warning" : "danger") d-flex align-items-center gap-3 mb-4">
+    <i class="bi bi-@(p.Path == RcaPath.A ? "lightning-charge" : p.Path == RcaPath.B ? "people" : "diagram-3") fs-3"></i>
+    <div>
+        <strong>@Model.PathLabel</strong>
+        <div class="small">
+            @switch (p.Path)
+            {
+                case RcaPath.A: <text>取證充分，系統已給出候選根因，請工程師現場確認。</text> break;
+                case RcaPath.B: <text>取證尚不充分，已啟動多代理交叉驗證，請等待結果整合。</text> break;
+                case RcaPath.C: <text>問題複雜度高，已產生 Workflow 草案，需人工核准後才能執行。</text> break;
+            }
+        </div>
+    </div>
+    @if (p.RequiresApproval && p.WorkflowDraft != null)
+    {
+        <a href="@Url.Action("Detail","Workflow", new { id = p.WorkflowDraft.DraftId })" class="btn btn-danger ms-auto">
+            <i class="bi bi-check-circle me-1"></i>前往核准
+        </a>
+    }
+</div>
+
+<div class="row g-4">
+    <!-- Left: Main Answer -->
+    <div class="col-lg-8">
+
+        <!-- Guardrail Warnings -->
+        @if (p.ValidationErrors.Any())
+        {
+            <div class="card border-warning mb-3">
+                <div class="card-header text-warning fw-semibold">
+                    <i class="bi bi-shield-exclamation me-2"></i>Guardrail 驗證訊息
+                </div>
+                <div class="card-body">
+                    <ul class="mb-0 small">
+                        @foreach (var err in p.ValidationErrors)
+                        {
+                            <li>@err</li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        }
+
+        <!-- Final Answer -->
+        <div class="card mb-4">
+            <div class="card-header fw-semibold">
+                <i class="bi bi-chat-quote me-2"></i>系統回覆
+            </div>
+            <div class="card-body">
+                <div style="white-space: pre-wrap; line-height: 1.8;">@p.FinalAnswer</div>
+            </div>
+        </div>
+
+        <!-- Path A: Candidates -->
+        @if (p.Path == RcaPath.A && p.PathAOutput != null)
+        {
+            <div class="card mb-4">
+                <div class="card-header fw-semibold text-success">
+                    <i class="bi bi-list-check me-2"></i>候選根因清單
+                    <span class="badge bg-success ms-2">信心度：@p.PathAOutput.ConfidenceLevel</span>
+                </div>
+                <div class="card-body p-0">
+                    @for (int i = 0; i < p.PathAOutput.Candidates.Count; i++)
+                    {
+                        var c = p.PathAOutput.Candidates[i];
+                        <div class="p-3 @(i > 0 ? "border-top" : "")">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <span class="badge bg-success rounded-circle" style="width:28px;height:28px;display:flex;align-items:center;justify-content:center;">@(i+1)</span>
+                                <strong>@c.Description</strong>
+                            </div>
+                            <div class="ms-4">
+                                <div class="small text-muted mb-1">
+                                    <i class="bi bi-journal-text me-1"></i><strong>佐證：</strong>
+                                    @string.Join("；", c.EvidenceBasis)
+                                </div>
+                                <div class="small">
+                                    <i class="bi bi-arrow-right-circle me-1 text-success"></i>
+                                    <strong>建議確認：</strong>@c.SuggestedCheck
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        <!-- Path B: Kanban Tasks -->
+        @if (p.Path == RcaPath.B && p.KanbanTasks.Any())
+        {
+            <div class="card mb-4">
+                <div class="card-header fw-semibold text-warning">
+                    <i class="bi bi-robot me-2"></i>多代理交叉驗證 — 任務狀態
+                </div>
+                <div class="card-body p-0">
+                    @foreach (var task in p.KanbanTasks)
+                    {
+                        <div class="p-3 border-bottom d-flex align-items-center gap-3" id="task-@task.TaskId">
+                            <div class="flex-grow-1">
+                                <strong>@task.Agent</strong>
+                                <span class="ms-2 badge bg-secondary small">@task.TaskId</span>
+                            </div>
+                            <span class="badge @(task.Status == KanbanTaskStatus.Done ? "bg-success" : task.Status == KanbanTaskStatus.Running ? "bg-warning text-dark" : task.Status == KanbanTaskStatus.Failed ? "bg-danger" : "bg-secondary") status-badge" data-task="@task.TaskId">
+                                @task.Status
+                            </span>
+                        </div>
+                    }
+                </div>
+                <div class="card-footer text-muted small">
+                    <i class="bi bi-info-circle me-1"></i>各 agent 完成後結果將整合，可至 <a href="@Url.Action("Index","Kanban")">Agent Pool</a> 查看詳情。
+                </div>
+            </div>
+        }
+
+        <!-- Path C: Workflow Draft -->
+        @if (p.Path == RcaPath.C && p.WorkflowDraft != null)
+        {
+            var draft = p.WorkflowDraft;
+            <div class="card mb-4 border-danger">
+                <div class="card-header fw-semibold text-danger">
+                    <i class="bi bi-diagram-3 me-2"></i>Workflow 草案
+                    <span class="badge bg-warning text-dark ms-2">待核准</span>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">@draft.Description</p>
+                    <div class="timeline">
+                        @foreach (var t in draft.Tasks.OrderBy(t => t.Step))
+                        {
+                            <div class="d-flex gap-3 mb-3">
+                                <div class="text-center" style="width: 36px;">
+                                    <div class="badge bg-danger rounded-circle mb-1" style="width:28px;height:28px;display:flex;align-items:center;justify-content:center;margin:0 auto;">@t.Step</div>
+                                    @if (t.Step < draft.Tasks.Count) { <div class="border-start mx-auto" style="height:20px;width:1px;"></div> }
+                                </div>
+                                <div class="flex-grow-1 pb-2">
+                                    <span class="badge bg-secondary me-2">@t.Agent</span>
+                                    @t.Description
+                                    <span class="text-muted small ms-2">(~@t.EstimatedDuration)</span>
+                                    @if (t.DependsOn.Any())
+                                    {
+                                        <div class="small text-muted mt-1">依賴 Step: @string.Join(", ", t.DependsOn)</div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <a href="@Url.Action("Detail","Workflow", new { id = draft.DraftId })" class="btn btn-danger">
+                        <i class="bi bi-check-circle me-1"></i>前往審核 Workflow
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Right: Forensic Summary -->
+    <div class="col-lg-4">
+
+        <!-- Assessment Summary -->
+        <div class="card mb-3">
+            <div class="card-header fw-semibold">
+                <i class="bi bi-bar-chart me-2"></i>評估摘要
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <small>取證充分度</small>
+                        <small class="fw-bold">@Model.EvidenceScorePercent</small>
+                    </div>
+                    <div class="progress" style="height:8px;">
+                        <div class="progress-bar @Model.EvidenceBarClass"
+                             style="width: @Model.EvidenceScorePercent;"></div>
+                    </div>
+                </div>
+
+                <div class="row row-cols-2 g-2 text-center">
+                    <div class="col">
+                        <div class="small text-muted">路徑</div>
+                        <span class="badge @Model.PathBadgeClass">Path @p.Path</span>
+                    </div>
+                    <div class="col">
+                        <div class="small text-muted">Band</div>
+                        <span class="badge @Model.BandBadgeClass">Band @p.Band</span>
+                    </div>
+                    <div class="col">
+                        <div class="small text-muted">複雜度</div>
+                        <span class="badge @(s.ComplexitySignal == ComplexitySignal.Low ? "bg-success" : s.ComplexitySignal == ComplexitySignal.Medium ? "bg-warning text-dark" : "bg-danger")">
+                            @s.ComplexitySignal
+                        </span>
+                    </div>
+                    <div class="col">
+                        <div class="small text-muted">需核准</div>
+                        <span class="badge @(p.RequiresApproval ? "bg-danger" : "bg-success")">
+                            @(p.RequiresApproval ? "是" : "否")
+                        </span>
+                    </div>
+                </div>
+
+                @if (s.CrossLine || s.HasMaintenanceRecord)
+                {
+                    <hr class="my-2" />
+                    <div class="small">
+                        @if (s.CrossLine) { <span class="badge bg-warning text-dark me-1">跨線別</span> }
+                        @if (s.HasMaintenanceRecord) { <span class="badge bg-info text-white me-1">近期保養（@s.RecentMaintenanceDays 天前）</span> }
+                        @if (s.AffectedBatchCount > 0) { <span class="badge bg-secondary">@s.AffectedBatchCount 批次</span> }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Causal Candidates -->
+        @if (s.CausalCandidates.Any())
+        {
+            <div class="card mb-3">
+                <div class="card-header fw-semibold">
+                    <i class="bi bi-share-fill me-2"></i>因果圖命中
+                </div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var c in s.CausalCandidates)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="small fw-semibold">@c.Label</div>
+                                <span class="badge bg-light text-dark" style="font-size:0.7rem">@c.EvidenceType</span>
+                            </div>
+                            <div class="text-end">
+                                <div class="small fw-bold text-primary">@c.Confidence.ToString("P0")</div>
+                                <div class="text-muted" style="font-size:0.7rem">Depth @c.Depth</div>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+
+        <!-- Knowledge Hits -->
+        @if (s.KnowledgeHits.Any())
+        {
+            <div class="card mb-3">
+                <div class="card-header fw-semibold">
+                    <i class="bi bi-book me-2"></i>知識庫命中
+                </div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var h in s.KnowledgeHits)
+                    {
+                        <li class="list-group-item">
+                            <div class="small fw-semibold">@h.Title</div>
+                            <div class="text-muted" style="font-size:0.75rem">@h.Excerpt</div>
+                            <span class="badge bg-light text-primary" style="font-size:0.7rem">相關度 @h.Relevance.ToString("P0")</span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+
+        <!-- Baseline -->
+        @if (s.BaselineDelta.HasValue)
+        {
+            <div class="card">
+                <div class="card-header fw-semibold">
+                    <i class="bi bi-graph-up me-2"></i>Baseline 偏差
+                </div>
+                <div class="card-body text-center">
+                    <div class="display-5 fw-bold @(s.BaselineDelta > 2.0 ? "text-danger" : s.BaselineDelta > 1.0 ? "text-warning" : "text-success")">
+                        @s.BaselineDelta.Value.ToString("F1")σ
+                    </div>
+                    <div class="text-muted small">與歷史基準線偏差</div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+@if (p.Path == RcaPath.B && p.KanbanTasks.Any())
+{
+<script>
+const taskIds = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(p.KanbanTasks.Select(t => t.TaskId)));
+const statusMap = { Done: 'bg-success', Running: 'bg-warning text-dark', Failed: 'bg-danger', Queued: 'bg-secondary' };
+
+function pollTasks() {
+    taskIds.forEach(id => {
+        fetch(`/Kanban/StatusApi/${id}`)
+            .then(r => r.json())
+            .then(data => {
+                const badge = document.querySelector(`[data-task="${id}"]`);
+                if (badge) {
+                    badge.className = `badge ${statusMap[data.status] || 'bg-secondary'} status-badge`;
+                    badge.textContent = data.status;
+                }
+            })
+            .catch(() => {});
+    });
+}
+
+setInterval(pollTasks, 5000);
+pollTasks();
+</script>
+}
+}
